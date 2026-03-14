@@ -363,14 +363,29 @@ default: %(va)s
         if y is None:
             y = _rc_or_val(info['y0'])
 
+        # Extract fontdict before normalize_kwargs; fontdict is not a Text
+        # property so normalize_kwargs leaves it in kwargs but set() rejects it.
+        # Normalize both dicts so that aliases (e.g. 'size') map to canonical
+        # names (e.g. 'fontsize'), then merge with priority:
+        # rc defaults < fontdict < explicit kwargs.
+        fontdict = kwargs.pop('fontdict', None)
         kwargs = cbook.normalize_kwargs(kwargs, Text)
+        fontdict_normalized = (
+            cbook.normalize_kwargs(fontdict, Text)
+            if fontdict is not None else {}
+        )
         kwargs.setdefault('horizontalalignment', _rc_or_val(info['ha']))
         kwargs.setdefault('verticalalignment', _rc_or_val(info['va']))
         kwargs.setdefault('rotation', info['rotation'])
 
-        if 'fontproperties' not in kwargs:
-            kwargs.setdefault('fontsize', mpl.rcParams[info['size']])
-            kwargs.setdefault('fontweight', mpl.rcParams[info['weight']])
+        if 'fontproperties' not in kwargs and 'fontproperties' not in fontdict_normalized:
+            if 'fontsize' not in kwargs and 'fontsize' not in fontdict_normalized:
+                fontdict_normalized.setdefault('fontsize', mpl.rcParams[info['size']])
+            if 'fontweight' not in kwargs and 'fontweight' not in fontdict_normalized:
+                fontdict_normalized.setdefault('fontweight', mpl.rcParams[info['weight']])
+
+        # Merge: fontdict values are overridden by explicit kwargs.
+        kwargs = {**fontdict_normalized, **kwargs}
 
         suplab = getattr(self, info['name'])
         if suplab is not None:

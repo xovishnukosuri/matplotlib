@@ -338,6 +338,23 @@ def test_suptitle_fontproperties():
     assert txt.get_weight() == fps.get_weight()
 
 
+def test_suptitle_fontdict():
+    # fontdict size should be respected when no explicit size kwarg is given,
+    # and an explicit size kwarg should win over fontdict. (GH#27630)
+    fig = plt.figure()
+    t0 = fig.suptitle('title', fontdict=dict(size=30))
+    assert t0.get_fontsize() == 30
+
+    fig = plt.figure()
+    t1 = fig.suptitle('title', size=30, fontdict=dict(family='DejaVu Sans'))
+    assert t1.get_fontsize() == 30
+
+    # explicit kwarg wins over fontdict when both specify size
+    fig = plt.figure()
+    t2 = fig.suptitle('title', size=20, fontdict=dict(size=30))
+    assert t2.get_fontsize() == 20
+
+
 def test_suptitle_subfigures():
     fig = plt.figure(figsize=(4, 3))
     sf1, sf2 = fig.subfigures(1, 2)
